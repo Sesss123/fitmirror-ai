@@ -55,7 +55,10 @@ export default function ProfilePage() {
                   <p className="text-gray-500 mt-2">Manage your measurements to get accurate size recommendations across the shop.</p>
                 </div>
                 <div className="max-w-xl">
-                  <BodyMeasurementForm onUpdate={(p) => console.log('Updated Profile:', p)} />
+                  <BodyMeasurementForm 
+                    onSubmit={(p) => console.log('Updated Profile:', p)} 
+                    onReset={() => console.log('Reset Profile')}
+                  />
                   <div className="mt-8 flex justify-end">
                     <button className="px-10 py-4 bg-indigo-600 text-white font-black rounded-2xl hover:bg-indigo-500 transition-all">
                       Save Changes

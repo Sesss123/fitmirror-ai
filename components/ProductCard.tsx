@@ -1,51 +1,64 @@
-import Link from 'next/link';
-import { Product } from '@/lib/types';
-import { ShoppingCart, Eye } from 'lucide-react';
+'use client';
 
-interface Props {
-  product: Product;
+import React from 'react';
+import Link from 'next/link';
+import { ShoppingBag, Eye, Star } from 'lucide-react';
+import { ProductPreview } from '@/lib/types';
+
+interface ProductCardProps {
+  product: ProductPreview;
 }
 
-export default function ProductCard({ product }: Props) {
+const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   return (
-    <div className="group relative bg-white/5 border border-white/10 rounded-2xl overflow-hidden hover:bg-white/10 transition-all duration-500 animate-fade-in">
-      <div className="aspect-[4/5] overflow-hidden relative">
-        <img 
-          src={product.images[0]} 
-          alt={product.name} 
-          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+    <div className="group relative glass-card rounded-[2rem] border border-white/5 overflow-hidden hover:border-white/20 transition-all duration-500 animate-fade-in">
+      {/* Product Image Placeholder */}
+      <div className="aspect-[4/5] w-full bg-white/5 relative overflow-hidden">
+        <div className="absolute inset-0 flex items-center justify-center opacity-20 group-hover:scale-110 transition-transform duration-700">
+          <ShoppingBag className="w-24 h-24 text-white" />
+        </div>
+        
+        {/* Color Indicator */}
+        <div 
+          className="absolute top-4 right-4 w-6 h-6 rounded-full border border-white/20 shadow-lg"
+          style={{ backgroundColor: product.color }}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-6">
+
+        {/* Quick Actions Overlay */}
+        <div className="absolute inset-x-0 bottom-0 p-4 translate-y-full group-hover:translate-y-0 transition-transform duration-300 bg-gradient-to-t from-black/80 to-transparent flex gap-2">
           <Link 
             href={`/products/${product.id}`}
-            className="w-full bg-white text-black font-bold py-3 rounded-xl flex items-center justify-center gap-2 transform translate-y-4 group-hover:translate-y-0 transition-transform duration-500"
+            className="flex-grow py-3 bg-white text-black font-bold text-xs rounded-xl flex items-center justify-center gap-2 hover:bg-gray-200 transition-colors"
           >
-            <Eye className="w-5 h-5" />
+            <Eye className="w-4 h-4" />
             Quick View
           </Link>
         </div>
       </div>
-      
-      <div className="p-6">
-        <div className="flex justify-between items-start mb-2">
-          <div>
-            <p className="text-xs text-indigo-400 font-bold uppercase tracking-widest mb-1">{product.category}</p>
-            <h3 className="text-lg font-semibold text-white group-hover:text-indigo-300 transition-colors">{product.name}</h3>
+
+      {/* Info */}
+      <div className="p-6 space-y-2">
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] font-black uppercase tracking-widest text-gray-500">{product.category}</span>
+          <div className="flex items-center gap-1 text-amber-400">
+            <Star className="w-3 h-3 fill-current" />
+            <span className="text-[10px] font-bold">4.8</span>
           </div>
-          <p className="text-xl font-bold text-white">${product.price}</p>
         </div>
         
-        <div className="flex items-center gap-2 mt-4">
-          <div className="flex -space-x-2">
-            {['S', 'M', 'L', 'XL'].map((size) => (
-              <div key={size} className="w-8 h-8 rounded-full bg-black border border-white/10 flex items-center justify-center text-[10px] font-bold text-gray-400">
-                {size}
-              </div>
-            ))}
-          </div>
-          <span className="text-[10px] text-gray-500 uppercase tracking-widest ml-auto">Available Sizes</span>
+        <h3 className="font-bold text-white group-hover:text-indigo-400 transition-colors truncate">
+          {product.name}
+        </h3>
+        
+        <div className="flex items-center justify-between pt-2">
+          <span className="text-lg font-black text-white">$129.00</span>
+          <span className="text-[10px] font-bold text-gray-500 uppercase tracking-tighter bg-white/5 px-2 py-1 rounded-lg">
+            {product.fitType} fit
+          </span>
         </div>
       </div>
     </div>
   );
-}
+};
+
+export default ProductCard;

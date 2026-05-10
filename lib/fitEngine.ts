@@ -1,93 +1,98 @@
-import { Product, FitProfile, FitResult } from './types';
+import { FitProfile, ProductPreview, FitResult } from './types';
 
-export const calculateFit = (product: Product, profile: FitProfile): FitResult => {
-  const { sizeChart, stretchLevel } = product;
-  const sizes = Object.keys(sizeChart);
+export function calculateFitResult(profile: FitProfile, product: ProductPreview): FitResult {
+  const sizes = product.availableSizes;
+  const stretchTolerance = {
+    none: 0,
+    low: 1,
+    medium: 2,
+    high: 3,
+  }[product.stretchLevel];
+
+  const sizeScores = sizes.map((size) => {
+    const chart = product.sizeChart[size];
+    let score = 0;
+    const tightAreas: string[] = [];
+    const looseAreas: string[] = [];
+    const warnings: string[] = [];
+    
+    const areas: ('chest' | 'waist' | 'hip' | 'shoulder')[] = ['chest', 'waist', 'hip', 'shoulder'];
+    const areaScores = { chest: 0, waist: 0, hip: 0, shoulder: 0 };
+
+    areas.forEach((area) => {
+      const range = chart[area];
+      const measurement = profile[area];
+
+      // Ignore dummy/zero ranges (e.g. chest for trousers)
+      if (range.max === 200 && range.min === 0) {
+        areaScores[area] = 100;
+        score += 100;
+        return;
+      }
+
+      if (measurement >= range.min && measurement <= range.max) {
+        areaScores[area] = 100;
+        score += 100;
+      } else if (measurement > range.max && measurement <= range.max + stretchTolerance) {
+        areaScores[area] = 70;
+        score += 70;
+        warnings.push(`${area.charAt(0).toUpperCase() + area.slice(1)} may feel snug.`);
+        tightAreas.push(area);
+      } else if (measurement > range.max + stretchTolerance) {
+        const diff = measurement - (range.max + stretchTolerance);
+        areaScores[area] = Math.max(0, 50 - diff * 5);
+        score += areaScores[area];
+        tightAreas.push(area);
+      } else if (measurement < range.min) {
+        const diff = range.min - measurement;
+        areaScores[area] = Math.max(0, 80 - diff * 2);
+        score += areaScores[area];
+        looseAreas.push(area);
+      }
+    });
+
+    return {
+      size,
+      totalScore: score / 4,
+      tightAreas,
+      looseAreas,
+      warnings,
+      areaScores
+    };
+  });
+
+  // Pick best size
+  const bestSizeData = sizeScores.reduce((prev, current) => 
+    current.totalScore > prev.totalScore ? current : prev
+  );
+
+  // Determine alternative size
+  let alternativeSize: string | undefined = undefined;
+  const currentIndex = sizes.indexOf(bestSizeData.size);
   
-  let bestSize = '';
-  let maxConfidence = -1;
-  let resultWarnings: string[] = [];
-  let resultTightAreas: string[] = [];
-  let resultLooseAreas: string[] = [];
-
-  // Tolerance based on stretch (in cm)
-  const tolerance = stretchLevel === 'high' ? 3 : stretchLevel === 'medium' ? 2 : stretchLevel === 'low' ? 1 : 0;
-
-  for (const size of sizes) {
-    const chart = sizeChart[size];
-    let confidence = 100;
-    let warnings: string[] = [];
-    let tightAreas: string[] = [];
-    let looseAreas: string[] = [];
-
-    // Check Chest
-    if (profile.chest > chart.chestMax + tolerance) {
-      const diff = profile.chest - (chart.chestMax + tolerance);
-      confidence -= Math.min(30, diff * 5);
-      tightAreas.push('chest');
-      warnings.push(`Chest area may feel tight in size ${size}`);
-    } else if (profile.chest < chart.chestMin - tolerance) {
-      const diff = (chart.chestMin - tolerance) - profile.chest;
-      confidence -= Math.min(15, diff * 2);
-      looseAreas.push('chest');
-    }
-
-    // Check Waist
-    if (profile.waist > chart.waistMax + tolerance) {
-      const diff = profile.waist - (chart.waistMax + tolerance);
-      confidence -= Math.min(30, diff * 5);
-      tightAreas.push('waist');
-      warnings.push(`Waist area may feel tight in size ${size}`);
-    } else if (profile.waist < chart.waistMin - tolerance) {
-      const diff = (chart.waistMin - tolerance) - profile.waist;
-      confidence -= Math.min(15, diff * 2);
-      looseAreas.push('waist');
-    }
-
-    // Check Hip
-    if (profile.hip > chart.hipMax + tolerance) {
-      const diff = profile.hip - (chart.hipMax + tolerance);
-      confidence -= Math.min(20, diff * 4);
-      tightAreas.push('hip');
-      warnings.push(`Hip area may feel tight in size ${size}`);
-    } else if (profile.hip < chart.hipMin - tolerance) {
-      const diff = (chart.hipMin - tolerance) - profile.hip;
-      confidence -= Math.min(10, diff * 2);
-      looseAreas.push('hip');
-    }
-
-    // Check Shoulder
-    if (profile.shoulder > chart.shoulderMax + (tolerance / 2)) {
-      const diff = profile.shoulder - (chart.shoulderMax + (tolerance / 2));
-      confidence -= Math.min(20, diff * 6);
-      tightAreas.push('shoulder');
-      warnings.push(`Shoulder fit may be narrow in size ${size}`);
-    }
-
-    if (confidence > maxConfidence) {
-      maxConfidence = confidence;
-      bestSize = size;
-      resultWarnings = warnings;
-      resultTightAreas = tightAreas;
-      resultLooseAreas = looseAreas;
-    }
+  if (bestSizeData.tightAreas.length > 0 && currentIndex < sizes.length - 1) {
+    alternativeSize = sizes[currentIndex + 1];
+  } else if (bestSizeData.looseAreas.length > 0 && currentIndex > 0) {
+    alternativeSize = sizes[currentIndex - 1];
   }
 
-  // Final adjustments based on preferred fit
-  if (profile.preferredFit === 'loose' && maxConfidence < 90) {
-    // If user prefers loose and best fit is tight, suggest next size if available
-    const currentIndex = sizes.indexOf(bestSize);
-    if (currentIndex < sizes.length - 1) {
-      // Logic for alternative size could be more complex, but for now:
-      // resultAlternativeSize = sizes[currentIndex + 1];
-    }
+  // Summary logic
+  let summary = `${bestSizeData.size} looks like the best fit.`;
+  if (bestSizeData.tightAreas.length > 0) {
+    summary += ` The ${bestSizeData.tightAreas.join(' and ')} area might feel tight.`;
+    if (alternativeSize) summary += ` Consider ${alternativeSize} for a more relaxed fit.`;
+  } else if (bestSizeData.looseAreas.length > 0) {
+    summary += ` The ${bestSizeData.looseAreas.join(' and ')} area might be loose.`;
   }
 
   return {
-    recommendedSize: bestSize,
-    fitConfidence: Math.round(Math.max(0, maxConfidence)),
-    warnings: resultWarnings,
-    tightAreas: resultTightAreas,
-    looseAreas: resultLooseAreas,
+    recommendedSize: bestSizeData.size,
+    fitConfidence: Math.round(bestSizeData.totalScore),
+    alternativeSize,
+    warnings: bestSizeData.warnings,
+    tightAreas: bestSizeData.tightAreas,
+    looseAreas: bestSizeData.looseAreas,
+    areaScores: bestSizeData.areaScores,
+    summary
   };
-};
+}

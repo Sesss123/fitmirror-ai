@@ -15,8 +15,8 @@ export default function Footer() {
           <div>
             <h4 className="text-sm font-semibold text-white uppercase tracking-wider mb-6">Shop</h4>
             <ul className="space-y-4">
-              <li><a href="#" className="text-gray-400 hover:text-white text-sm transition-colors">Men's Collection</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white text-sm transition-colors">Women's Collection</a></li>
+              <li><a href="#" className="text-gray-400 hover:text-white text-sm transition-colors">Men&apos;s Collection</a></li>
+              <li><a href="#" className="text-gray-400 hover:text-white text-sm transition-colors">Women&apos;s Collection</a></li>
               <li><a href="#" className="text-gray-400 hover:text-white text-sm transition-colors">New Arrivals</a></li>
             </ul>
           </div>

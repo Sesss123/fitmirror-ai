@@ -1,26 +1,48 @@
-export const GARMENT_TEMPLATES = {
-  TSHIRT: 'tshirt-regular.glb',
-  SHIRT: 'shirt-regular.glb',
-  DRESS: 'dress-regular.glb',
-  TROUSER: 'trouser-regular.glb',
-  SKIRT: 'skirt-regular.glb',
-  BLOUSE: 'blouse-regular.glb',
-  HOODIE: 'hoodie-regular.glb',
-  JACKET: 'jacket-regular.glb',
-} as const;
+import { ProductCategory, GarmentTemplate } from './types';
 
-export type GarmentCategory = keyof typeof GARMENT_TEMPLATES | string;
-
-export const mapCategoryToTemplate = (category: string): string => {
-  const cat = category.toUpperCase();
-  if (cat.includes('T-SHIRT') || cat.includes('TSHIRT')) return GARMENT_TEMPLATES.TSHIRT;
-  if (cat.includes('SHIRT')) return GARMENT_TEMPLATES.SHIRT;
-  if (cat.includes('DRESS')) return GARMENT_TEMPLATES.DRESS;
-  if (cat.includes('TROUSER') || cat.includes('PANT')) return GARMENT_TEMPLATES.TROUSER;
-  if (cat.includes('SKIRT')) return GARMENT_TEMPLATES.SKIRT;
-  if (cat.includes('BLOUSE')) return GARMENT_TEMPLATES.BLOUSE;
-  if (cat.includes('HOODIE')) return GARMENT_TEMPLATES.HOODIE;
-  if (cat.includes('JACKET')) return GARMENT_TEMPLATES.JACKET;
-  
-  return GARMENT_TEMPLATES.TSHIRT; // Default template
+const garmentTemplates: Record<ProductCategory, GarmentTemplate> = {
+  tshirt: {
+    category: 'tshirt',
+    modelPath: '/models/garments/tshirt-regular.glb',
+    fallbackType: 'upper',
+  },
+  shirt: {
+    category: 'shirt',
+    modelPath: '/models/garments/shirt-regular.glb',
+    fallbackType: 'upper',
+  },
+  hoodie: {
+    category: 'hoodie',
+    modelPath: '/models/garments/hoodie-regular.glb',
+    fallbackType: 'upper',
+  },
+  jacket: {
+    category: 'jacket',
+    modelPath: '/models/garments/jacket-regular.glb',
+    fallbackType: 'upper',
+  },
+  dress: {
+    category: 'dress',
+    modelPath: '/models/garments/dress-regular.glb',
+    fallbackType: 'fullbody',
+  },
+  blouse: {
+    category: 'blouse',
+    modelPath: '/models/garments/blouse-regular.glb',
+    fallbackType: 'upper',
+  },
+  trouser: {
+    category: 'trouser',
+    modelPath: '/models/garments/trouser-regular.glb',
+    fallbackType: 'lower',
+  },
+  skirt: {
+    category: 'skirt',
+    modelPath: '/models/garments/skirt-regular.glb',
+    fallbackType: 'lower',
+  },
 };
+
+export function getGarmentTemplate(category: ProductCategory): GarmentTemplate {
+  return garmentTemplates[category];
+}

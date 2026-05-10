@@ -1,48 +1,38 @@
 'use client';
 
-import { useGLTF } from '@react-three/drei';
-import { AvatarScales } from '@/lib/avatarMorph';
-import { useEffect, useState } from 'react';
-import * as THREE from 'three';
+import React, { useMemo } from 'react';
+import { ProductPreview, FitProfile } from '@/lib/types';
+import { getGarmentTemplate } from '@/lib/garmentMapper';
+import { calculateAvatarScale } from '@/lib/avatarMorph';
 
-interface Props {
-  template: string;
-  color: string;
-  scales: AvatarScales;
+interface GarmentLoaderProps {
+  product: ProductPreview;
+  fitProfile?: FitProfile;
 }
 
-export default function GarmentLoader({ template, color, scales }: Props) {
-  // In a real app, this would load the actual GLB from /public/models/garments/
-  // const { scene } = useGLTF(`/models/garments/${template}`);
+const GarmentLoader: React.FC<GarmentLoaderProps> = ({ product, fitProfile }) => {
+  const template = getGarmentTemplate(product.category);
   
-  // For the MVP with placeholders, we'll simulate the garment with a simplified mesh
-  // that follows the avatar scales.
-  
-  return (
-    <group scale={[scales.overall.x * 1.05, scales.overall.y, scales.overall.z * 1.05]}>
-      {/* Simulation of a t-shirt / top garment */}
-      <mesh position={[0, 0.4, 0]}>
-        <cylinderGeometry args={[0.35, 0.4, 0.8, 16]} />
-        <meshStandardMaterial 
-          color={color} 
-          roughness={0.7} 
-          metalness={0.1} 
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-      
-      {/* Sleeves simulation */}
-      <mesh position={[0.4, 0.6, 0]} rotation={[0, 0, -Math.PI / 4]} scale={[scales.shoulders.x, 1, 1]}>
-        <cylinderGeometry args={[0.1, 0.1, 0.4, 12]} />
-        <meshStandardMaterial color={color} roughness={0.7} />
-      </mesh>
-      <mesh position={[-0.4, 0.6, 0]} rotation={[0, 0, Math.PI / 4]} scale={[scales.shoulders.x, 1, 1]}>
-        <cylinderGeometry args={[0.1, 0.1, 0.4, 12]} />
-        <meshStandardMaterial color={color} roughness={0.7} />
-      </mesh>
-    </group>
-  );
-}
+  const scales = useMemo(() => {
+    if (!fitProfile) return null;
+    return calculateAvatarScale(fitProfile);
+  }, [fitProfile]);
 
-// Preload templates (optional)
-// useGLTF.preload('/models/garments/tshirt-regular.glb');
+  const s = scales || {
+    heightScale: 1,
+    bodyWidthScale: 1,
+    chestScale: 1,
+    waistScale: 1,
+    hipScale: 1,
+    shoulderScale: 1,
+    generalThicknessScale: 1,
+  };
+
+  // Garment Fallback Shapes
+  // We offset the garment slightly outwards from the body (skin) to avoid clipping
+  const OFFSET = 1.01;
+
+  return null;
+};
+
+export default GarmentLoader;

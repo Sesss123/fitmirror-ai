@@ -1,64 +1,46 @@
-import { FitProfile } from './types';
+import { FitProfile, AvatarScale } from './types';
 
-export interface BodyScale {
-  x: number;
-  y: number;
-  z: number;
-}
-
-export interface AvatarScales {
-  overall: BodyScale;
-  chest: BodyScale;
-  waist: BodyScale;
-  hip: BodyScale;
-  shoulders: BodyScale;
-}
-
-export const calculateAvatarScales = (profile: FitProfile): AvatarScales => {
-  // Base measurements for the avatar (assumed average in cm)
-  const baseHeight = 175;
-  const baseChest = 95;
-  const baseWaist = 80;
-  const baseHip = 95;
-  const baseShoulder = 40;
-
-  // Proportional scaling factors
-  const heightScale = profile.height / baseHeight;
-  const chestScale = profile.chest / baseChest;
-  const waistScale = profile.waist / baseWaist;
-  const hipScale = profile.hip / baseHip;
-  const shoulderScale = profile.shoulder / baseShoulder;
-
-  // Weight also influences overall thickness
-  const baseWeight = 70;
-  const weightFactor = profile.weight / baseWeight;
-
-  // Calculate scales with some smoothing/clamping to avoid extreme distortions
-  return {
-    overall: {
-      x: (weightFactor * 0.7 + shoulderScale * 0.3),
-      y: heightScale,
-      z: weightFactor,
-    },
-    chest: {
-      x: chestScale,
-      y: 1,
-      z: chestScale,
-    },
-    waist: {
-      x: waistScale,
-      y: 1,
-      z: waistScale,
-    },
-    hip: {
-      x: hipScale,
-      y: 1,
-      z: hipScale,
-    },
-    shoulders: {
-      x: shoulderScale,
-      y: 1,
-      z: 1,
-    }
-  };
+// Baseline values for normalization
+const BASELINE = {
+  height: 170,
+  weight: 70,
+  chest: 95,
+  waist: 80,
+  hip: 95,
+  shoulder: 42,
 };
+
+// Clamp helper function
+const clamp = (val: number, min: number, max: number) => Math.max(min, Math.min(max, val));
+
+export function calculateAvatarScale(profile: FitProfile): AvatarScale {
+  // Height scale: simple ratio - expanded range
+  const heightScale = clamp(profile.height / BASELINE.height, 0.75, 1.35);
+  
+  // General thickness/width: influenced by weight relative to height
+  const weightRatio = profile.weight / BASELINE.weight;
+  
+  // Increase sensitivity to weight changes for more visible morphing
+  const weightSensitivity = 1.25;
+  const generalThicknessScale = clamp(Math.pow(weightRatio / heightScale, weightSensitivity), 0.70, 1.50);
+
+  // Specific body part scales - expanded ranges
+  const chestScale = clamp(profile.chest / BASELINE.chest, 0.75, 1.40);
+  const waistScale = clamp(profile.waist / BASELINE.waist, 0.75, 1.40);
+  const hipScale = clamp(profile.hip / BASELINE.hip, 0.75, 1.40);
+  const shoulderScale = clamp(profile.shoulder / BASELINE.shoulder, 0.75, 1.40);
+
+  // Body width scale (overall horizontal scale)
+  // More heavily influenced by chest and shoulders for a clearer visual change
+  const bodyWidthScale = clamp((shoulderScale * 0.4 + chestScale * 0.6), 0.75, 1.50);
+
+  return {
+    heightScale,
+    bodyWidthScale,
+    chestScale,
+    waistScale,
+    hipScale,
+    shoulderScale,
+    generalThicknessScale,
+  };
+}

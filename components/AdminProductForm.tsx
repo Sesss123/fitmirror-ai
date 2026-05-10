@@ -1,199 +1,273 @@
 'use client';
 
-import { useState } from 'react';
-import { Product, SizeChart, StretchLevel, FitType } from '@/lib/types';
+import React, { useState } from 'react';
+import { Save, Layers, Tag, Ruler } from 'lucide-react';
+import { ProductPreview } from '@/lib/types';
 import SizeChartEditor from './SizeChartEditor';
-import { Save, X, Upload, Info } from 'lucide-react';
 
-interface Props {
-  initialData?: Product;
-  onSubmit: (data: Partial<Product>) => void;
-  onCancel: () => void;
+interface AdminProductFormProps {
+  onSubmit: (product: Partial<ProductPreview>) => void;
+  initialData?: ProductPreview;
 }
 
-export default function AdminProductForm({ initialData, onSubmit, onCancel }: Props) {
-  const [formData, setFormData] = useState<Partial<Product>>(initialData || {
+const AdminProductForm: React.FC<AdminProductFormProps> = ({ onSubmit, initialData }) => {
+  const [formData, setFormData] = useState<Partial<ProductPreview>>(initialData || {
     name: '',
     description: '',
     price: 0,
-    category: 'T-Shirt',
-    images: [],
-    color: '#FFFFFF',
-    availableSizes: ['S', 'M', 'L', 'XL'],
-    fabricType: '',
-    stretchLevel: 'medium',
-    fitType: 'regular',
-    garmentTemplate: 'tshirt-regular.glb',
     stock: 0,
-    sizeChart: {
-      S: { chestMin: 84, chestMax: 90, waistMin: 68, waistMax: 74, hipMin: 88, hipMax: 94, shoulderMin: 36, shoulderMax: 39, length: 65 },
-      M: { chestMin: 90, chestMax: 96, waistMin: 74, waistMax: 80, hipMin: 94, hipMax: 100, shoulderMin: 39, shoulderMax: 42, length: 68 },
-      L: { chestMin: 96, chestMax: 102, waistMin: 80, waistMax: 86, hipMin: 100, hipMax: 106, shoulderMin: 42, shoulderMax: 45, length: 71 },
-      XL: { chestMin: 102, chestMax: 108, waistMin: 86, waistMax: 92, hipMin: 106, hipMax: 112, shoulderMin: 45, shoulderMax: 48, length: 74 },
-    }
+    category: 'tshirt',
+    color: '#6366f1',
+    fabricType: '',
+    fitType: 'regular',
+    stretchLevel: 'none',
+    availableSizes: ['S', 'M', 'L'],
+    sizeChart: {},
   });
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
-    setFormData({ 
-      ...formData, 
-      [name]: (name === 'price' || name === 'stock') ? Number(value) : value 
+    let val: string | number = value;
+    if (e.target.type === 'number') val = Math.max(0, parseFloat(value) || 0);
+    setFormData((prev) => ({ ...prev, [name]: val }));
+  };
+
+  const handleSizeToggle = (size: string) => {
+    const currentSizes = formData.availableSizes || [];
+    const newSizes = currentSizes.includes(size) 
+      ? currentSizes.filter(s => s !== size)
+      : [...currentSizes, size];
+    
+    // Also clean up sizeChart
+    const newChart = { ...formData.sizeChart };
+    if (currentSizes.includes(size)) {
+      delete newChart[size];
+    } else {
+      newChart[size] = {
+        chest: { min: 0, max: 0 },
+        waist: { min: 0, max: 0 },
+        hip: { min: 0, max: 0 },
+        shoulder: { min: 0, max: 0 },
+      };
+    }
+
+    setFormData((prev) => ({ ...prev, availableSizes: newSizes, sizeChart: newChart }));
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSubmit({
+      ...formData,
+      id: initialData?.id || `p-${Math.random().toString(36).substr(2, 9)}`,
     });
   };
 
-  const handleSizeChartChange = (newChart: SizeChart) => {
-    setFormData({ ...formData, sizeChart: newChart });
-  };
+  const sizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 
   return (
-    <div className="bg-white/5 border border-white/10 rounded-3xl overflow-hidden glass-card max-w-5xl mx-auto">
-      <div className="px-8 py-6 border-b border-white/10 flex items-center justify-between bg-white/5">
-        <h2 className="text-xl font-bold text-white">{initialData ? 'Edit Product' : 'Add New Product'}</h2>
-        <button onClick={onCancel} className="p-2 hover:bg-white/10 rounded-full transition-all text-gray-400">
-          <X className="w-5 h-5" />
+    <form onSubmit={handleSubmit} className="space-y-12 animate-fade-in pb-20">
+      {/* Basic Information Section */}
+      <section className="space-y-6">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-lg bg-indigo-500/10 flex items-center justify-center">
+            <Tag className="w-4 h-4 text-indigo-400" />
+          </div>
+          <h2 className="text-xl font-bold">General Information</h2>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="space-y-2 md:col-span-2">
+            <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">Product Name</label>
+            <input 
+              required
+              name="name"
+              value={formData.name}
+              onChange={handleChange}
+              placeholder="e.g. Premium Cotton Crewneck"
+              className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:border-indigo-500/50 transition-all shadow-inner"
+            />
+          </div>
+
+          <div className="space-y-2 md:col-span-2">
+            <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">Description</label>
+            <textarea 
+              name="description"
+              value={formData.description}
+              onChange={handleChange}
+              rows={3}
+              placeholder="Describe the product, fit, and material details..."
+              className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:border-indigo-500/50 transition-all shadow-inner"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">Price ($)</label>
+            <input 
+              type="number"
+              name="price"
+              value={formData.price}
+              onChange={handleChange}
+              className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:border-indigo-500/50 transition-all shadow-inner"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">Stock Level</label>
+            <input 
+              type="number"
+              name="stock"
+              value={formData.stock}
+              onChange={handleChange}
+              className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:border-indigo-500/50 transition-all shadow-inner"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Attributes Section */}
+      <section className="space-y-6">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+            <Layers className="w-4 h-4 text-emerald-400" />
+          </div>
+          <h2 className="text-xl font-bold">Attributes & Mapping</h2>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="space-y-2">
+            <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">Category</label>
+            <select 
+              name="category"
+              value={formData.category}
+              onChange={handleChange}
+              className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:border-indigo-500/50 transition-all appearance-none cursor-pointer"
+            >
+              <option value="tshirt">T-Shirt</option>
+              <option value="shirt">Shirt</option>
+              <option value="dress">Dress</option>
+              <option value="trouser">Trouser</option>
+              <option value="skirt">Skirt</option>
+              <option value="blouse">Blouse</option>
+              <option value="hoodie">Hoodie</option>
+              <option value="jacket">Jacket</option>
+            </select>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">Fit Type</label>
+            <select 
+              name="fitType"
+              value={formData.fitType}
+              onChange={handleChange}
+              className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:border-indigo-500/50 transition-all appearance-none cursor-pointer"
+            >
+              <option value="slim">Slim</option>
+              <option value="regular">Regular</option>
+              <option value="oversized">Oversized</option>
+            </select>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">Stretch Level</label>
+            <select 
+              name="stretchLevel"
+              value={formData.stretchLevel}
+              onChange={handleChange}
+              className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:border-indigo-500/50 transition-all appearance-none cursor-pointer"
+            >
+              <option value="none">None</option>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">Color (Hex)</label>
+            <div className="flex gap-3">
+              <input 
+                type="color"
+                name="color"
+                value={formData.color}
+                onChange={handleChange}
+                className="w-16 h-[58px] bg-white/5 border border-white/10 rounded-2xl p-2 cursor-pointer"
+              />
+              <input 
+                type="text"
+                name="color"
+                value={formData.color}
+                onChange={handleChange}
+                className="flex-grow bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white font-mono uppercase focus:outline-none focus:border-indigo-500/50 transition-all shadow-inner"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2 md:col-span-2">
+            <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">Fabric Type</label>
+            <input 
+              name="fabricType"
+              value={formData.fabricType}
+              onChange={handleChange}
+              placeholder="e.g. 100% Organic Cotton"
+              className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:border-indigo-500/50 transition-all shadow-inner"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Sizing Section */}
+      <section className="space-y-8">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center">
+              <Ruler className="w-4 h-4 text-purple-400" />
+            </div>
+            <h2 className="text-xl font-bold">Sizes & Measurements</h2>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {sizes.map((size) => (
+              <button
+                key={size}
+                type="button"
+                onClick={() => handleSizeToggle(size)}
+                className={`w-12 h-10 rounded-xl font-bold text-xs transition-all border ${
+                  formData.availableSizes?.includes(size)
+                    ? 'bg-indigo-600 border-indigo-500 text-white shadow-[0_0_15px_rgba(79,70,229,0.3)]'
+                    : 'bg-white/5 border-white/10 text-gray-500 hover:border-white/20'
+                }`}
+              >
+                {size}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <SizeChartEditor 
+          selectedSizes={formData.availableSizes || []} 
+          value={formData.sizeChart || {}} 
+          onChange={(newChart) => setFormData(prev => ({ ...prev, sizeChart: newChart }))} 
+        />
+      </section>
+
+      {/* Action Buttons */}
+      <div className="fixed bottom-0 left-0 right-0 p-6 glass-dark border-t border-white/10 flex justify-end gap-4 z-50">
+        <button 
+          type="button"
+          className="px-8 py-3 rounded-2xl font-bold text-gray-400 hover:text-white hover:bg-white/5 transition-all"
+        >
+          Discard
+        </button>
+        <button 
+          type="submit"
+          className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 px-12 py-3 rounded-2xl font-bold transition-all shadow-[0_0_20px_rgba(79,70,229,0.3)] active:scale-95"
+        >
+          <Save className="w-5 h-5" />
+          Create Product
         </button>
       </div>
-
-      <div className="p-8 space-y-10">
-        {/* Basic Info */}
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          <div className="space-y-6">
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Product Name</label>
-              <input 
-                type="text" 
-                name="name"
-                value={formData.name}
-                onChange={handleChange}
-                placeholder="e.g. Essential Oversized Tee"
-                className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-indigo-500 transition-all"
-              />
-            </div>
-            
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Description</label>
-              <textarea 
-                name="description"
-                value={formData.description}
-                onChange={handleChange}
-                rows={4}
-                className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-indigo-500 transition-all resize-none"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Price ($)</label>
-                <input 
-                  type="number" 
-                  name="price"
-                  value={formData.price}
-                  onChange={handleChange}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-indigo-500 transition-all"
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Stock</label>
-                <input 
-                  type="number" 
-                  name="stock"
-                  value={formData.stock}
-                  onChange={handleChange}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-indigo-500 transition-all"
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-6">
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Category</label>
-              <select 
-                name="category"
-                value={formData.category}
-                onChange={handleChange}
-                className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-indigo-500 transition-all appearance-none"
-              >
-                <option value="T-Shirt">T-Shirt</option>
-                <option value="Shirt">Shirt</option>
-                <option value="Hoodie">Hoodie</option>
-                <option value="Dress">Dress</option>
-              </select>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Product Images</label>
-              <div className="aspect-video rounded-xl border-2 border-dashed border-white/10 flex flex-col items-center justify-center gap-3 hover:bg-white/5 transition-all cursor-pointer group">
-                <Upload className="w-8 h-8 text-gray-500 group-hover:text-indigo-400 transition-colors" />
-                <p className="text-xs text-gray-500 font-medium">Click to upload or drag & drop</p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Stretch Level</label>
-                <select 
-                  name="stretchLevel"
-                  value={formData.stretchLevel}
-                  onChange={handleChange}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-indigo-500 transition-all appearance-none"
-                >
-                  <option value="none">None</option>
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
-                </select>
-              </div>
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">Fit Type</label>
-                <select 
-                  name="fitType"
-                  value={formData.fitType}
-                  onChange={handleChange}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-indigo-500 transition-all appearance-none"
-                >
-                  <option value="slim">Slim</option>
-                  <option value="regular">Regular</option>
-                  <option value="oversized">Oversized</option>
-                </select>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Size Chart Editor */}
-        <section className="space-y-6 pt-10 border-t border-white/10">
-          <div className="flex items-center gap-3">
-            <h3 className="text-lg font-bold text-white">Size Chart Data</h3>
-            <div className="p-1 rounded-full bg-indigo-500/10 text-indigo-400">
-              <Info className="w-4 h-4" />
-            </div>
-          </div>
-          <p className="text-xs text-gray-500 max-w-2xl leading-relaxed">
-            Specify the measurement ranges (in cm) for each size. Our Fit Engine uses these values to calculate the perfect size for customers.
-          </p>
-          <SizeChartEditor 
-            chart={formData.sizeChart || {}} 
-            onChange={handleSizeChartChange} 
-          />
-        </section>
-
-        <div className="flex items-center justify-end gap-4 pt-10">
-          <button 
-            onClick={onCancel}
-            className="px-8 py-4 bg-white/5 hover:bg-white/10 text-white font-bold rounded-2xl transition-all"
-          >
-            Discard Changes
-          </button>
-          <button 
-            onClick={() => onSubmit(formData)}
-            className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-black rounded-2xl transition-all shadow-lg shadow-indigo-600/20 flex items-center gap-2"
-          >
-            <Save className="w-5 h-5" />
-            Save Product
-          </button>
-        </div>
-      </div>
-    </div>
+    </form>
   );
-}
+};
+
+export default AdminProductForm;
